@@ -1,33 +1,46 @@
-name: Build Krypton JAR
+name: Client Kyrpton
 
 on:
+  push:
+    paths:
+      - 'krypton-0.2.6-mc1.20.3-github-build.zip'
+      - '.github/workflows/dhhwiierj.yml'
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Setup Java
+      - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Extract ZIP
+      - name: Extract project ZIP
         run: |
-          unzip -q krypton-0.2.6-mc1.20.3.zip -d project
+          ZIP_FILE="krypton-0.2.6-mc1.20.3-github-build.zip"
+          if [ ! -f "$ZIP_FILE" ]; then
+            echo "Project ZIP not found: $ZIP_FILE"
+            exit 1
+          fi
+          mkdir -p project
+          unzip -q "$ZIP_FILE" -d project
 
-      - name: Compile
+      - name: Build with Gradle
+        working-directory: project
         run: |
-          cd project
-          chmod +x gradlew
+          chmod +x ./gradlew
           ./gradlew build --no-daemon
 
-      - name: Upload JAR
+      - name: Upload compiled JAR
         uses: actions/upload-artifact@v4
         with:
-          name: Krypton-1.20.3-JAR
+          name: krypton-build
           path: project/build/libs/*.jar
+          if-no-files-found: error
